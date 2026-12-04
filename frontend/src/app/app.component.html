@@ -1,0 +1,151 @@
+<div class="it-shell">
+  <section class="it-card" aria-labelledby="page-title">
+    <header class="it-titlebar">
+      <span class="it-title">IT 04-1</span>
+      <span class="it-title-meta">EXAMPLE.COM / PEOPLE REGISTRY</span>
+    </header>
+
+    <div class="it-content">
+      <div class="screen-heading">
+        <div>
+          <p class="screen-kicker">Profile intake</p>
+          <h1 id="page-title">Create user profile</h1>
+        </div>
+        <span class="required-note"><span>*</span> Required fields</span>
+      </div>
+
+      @if (successMessage) {
+        <div class="toast toast-success" role="status">
+          <span class="toast-icon" aria-hidden="true">✓</span>
+          <div><strong>Save completed</strong><span>{{ successMessage }}</span></div>
+        </div>
+      }
+      @if (errorMessage) {
+        <div class="toast toast-error" role="alert">
+          <span class="toast-icon" aria-hidden="true">!</span>
+          <div><strong>Unable to save</strong><span>{{ errorMessage }}</span></div>
+        </div>
+      }
+
+      <form [formGroup]="profileForm" (ngSubmit)="save()" novalidate>
+        <div class="field-grid">
+          <div class="field">
+            <label for="firstName">First Name <span>*</span></label>
+            <input #formField #firstNameInput id="firstName" type="text" formControlName="firstName" placeholder="First name" autocomplete="given-name" [class.invalid-input]="hasError('firstName')" (blur)="trimField('firstName')" />
+            @if (hasError('firstName')) { <small class="field-error">Please provide a first name.</small> }
+          </div>
+
+          <div class="field">
+            <label for="lastName">Last Name <span>*</span></label>
+            <input #formField id="lastName" type="text" formControlName="lastName" placeholder="Last name" autocomplete="family-name" [class.invalid-input]="hasError('lastName')" (blur)="trimField('lastName')" />
+            @if (hasError('lastName')) { <small class="field-error">Please provide a last name.</small> }
+          </div>
+
+          <div class="field">
+            <label for="email">Email <span>*</span></label>
+            <input #formField id="email" type="email" formControlName="email" placeholder="you@example.com" autocomplete="email" [class.invalid-input]="hasError('email')" (input)="removeWhitespace($event, 'email')" (blur)="trimField('email')" />
+            @if (hasError('email')) { <small class="field-error">Please provide a valid Email.</small> }
+          </div>
+
+          <div class="field">
+            <label for="phone">Phone <span>*</span></label>
+            <input #formField id="phone" type="tel" formControlName="phone" placeholder="+66812345678" autocomplete="tel" [class.invalid-input]="hasError('phone')" (input)="removeWhitespace($event, 'phone')" (blur)="trimField('phone')" />
+            @if (hasError('phone')) { <small class="field-error">Please provide a valid Phone.</small> }
+          </div>
+
+          <div class="field">
+            <label for="profile">Profile <span>*</span></label>
+            <div #formField class="upload-control" tabindex="0" role="button" aria-label="Choose profile image" [class.invalid-input]="hasError('profile')" [class.has-preview]="imagePreview" (click)="onUploadClick($event)" (keydown)="onUploadKeydown($event)">
+              @if (imagePreview) {
+                <img class="profile-preview" [src]="imagePreview" alt="Selected profile preview" />
+              } @else {
+                <span class="upload-placeholder" aria-hidden="true"></span>
+              }
+              <span class="file-name">{{ selectedFileName || 'Choose image' }}</span>
+              <label class="browse-button" for="profile"><span>Browse</span></label>
+              <input #fileInput id="profile" type="file" accept="image/png,image/jpeg,image/webp" (change)="onFileSelected($event)" />
+            </div>
+            @if (hasError('profile')) { <small class="field-error">Please select a profile image.</small> }
+          </div>
+
+          <div class="field">
+            <label for="birthDate">Birth Day <span>*</span></label>
+            <div class="date-control" [class.invalid-input]="hasError('birthDate')">
+              <input #formField class="date-text-input" id="birthDate" type="text" formControlName="birthDate" placeholder="DD/MM/YYYY" inputmode="numeric" autocomplete="bday" maxlength="10" (input)="formatBirthDate($event)" />
+              <button class="calendar-button" type="button" aria-label="Open calendar" [attr.aria-expanded]="calendarOpen" (click)="toggleCalendar($event)"><span class="calendar-box" aria-hidden="true"></span></button>
+              @if (calendarOpen) {
+                <div class="calendar-popup" role="dialog" aria-label="Birth date calendar" (click)="$event.stopPropagation()">
+                  <div class="calendar-header">
+                    <strong>{{ calendarMonthLabel }}</strong>
+                    <div class="calendar-nav-group">
+                      <button type="button" class="calendar-nav" (click)="changeCalendarMonth(-1, $event)">Prev</button>
+                      <button type="button" class="calendar-nav" [disabled]="isNextMonthDisabled()" (click)="changeCalendarMonth(1, $event)">Next</button>
+                    </div>
+                  </div>
+                  <div class="calendar-weekdays" aria-hidden="true">
+                    @for (weekday of weekdayLabels; track $index) { <span>{{ weekday }}</span> }
+                  </div>
+                  <div class="calendar-grid">
+                    @for (day of calendarDays; track day.key) {
+                      <button type="button" class="calendar-day" [class.other-month]="!day.currentMonth" [class.today]="isToday(day.date)" [class.selected]="isSelectedDate(day.date)" [disabled]="day.disabled" (click)="selectCalendarDay(day, $event)">{{ day.label }}</button>
+                    }
+                  </div>
+                  <div class="calendar-footer">
+                    <button type="button" (click)="clearBirthDate($event)">Clear</button>
+                    <button type="button" (click)="selectToday($event)">Today</button>
+                  </div>
+                </div>
+              }
+            </div>
+            @if (hasError('birthDate')) { <small class="field-error">Please provide a valid Birth Day.</small> }
+          </div>
+
+          <div class="field">
+            <label for="occupation">Occupation <span>*</span></label>
+            <div class="select-control" [class.invalid-input]="hasError('occupation')">
+              <button #formField id="occupation" class="select-trigger" type="button" role="combobox" [attr.aria-expanded]="occupationOpen" aria-controls="occupation-menu" (click)="toggleOccupation($event)">
+                <span [class.select-placeholder]="!profileForm.controls.occupation.value">{{ selectedOccupationName }}</span>
+              </button>
+              <span class="select-chevron" aria-hidden="true">⌄</span>
+              @if (occupationOpen) {
+                <div id="occupation-menu" class="occupation-menu" role="listbox" aria-label="Occupation options" (click)="$event.stopPropagation()">
+                  @for (occupation of occupations; track occupation.id) {
+                    <button type="button" class="occupation-option" [class.selected]="profileForm.controls.occupation.value === occupation.id" [attr.aria-selected]="profileForm.controls.occupation.value === occupation.id" (click)="selectOccupation(occupation.id, $event)">
+                      <span>{{ occupation.name }}</span>
+                      @if (profileForm.controls.occupation.value === occupation.id) { <span class="occupation-check" aria-hidden="true">✓</span> }
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+            @if (hasError('occupation')) { <small class="field-error">Please select an Occupation.</small> }
+          </div>
+
+          <fieldset #formField class="field sex-field" tabindex="-1" [class.field-invalid]="hasError('sex')">
+            <legend>Sex <span>*</span></legend>
+            <div class="radio-group">
+              <label class="radio-option">
+                <input type="radio" formControlName="sex" value="Male" />
+                <span class="radio-ui" aria-hidden="true"></span><span>Male</span>
+              </label>
+              <label class="radio-option">
+                <input type="radio" formControlName="sex" value="Female" />
+                <span class="radio-ui" aria-hidden="true"></span><span>Female</span>
+              </label>
+            </div>
+            @if (hasError('sex')) { <small class="field-error">Please select Sex.</small> }
+          </fieldset>
+        </div>
+
+        <div class="form-actions">
+          <button class="button button-primary" type="submit" [disabled]="isSaving">
+            @if (isSaving) { <span class="spinner"></span> Saving… } @else { Save }
+          </button>
+          <button class="button button-secondary" type="button" (click)="clear()">Clear</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <p class="page-note">IT 04-1 · USER PROFILE INTAKE</p>
+</div>
